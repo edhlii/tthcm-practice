@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Trắc Nghiệm Tư tưởng HCM</title>
+<title>Trắc Nghiệm PTIT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -14,11 +14,20 @@
 <div id="home" class="screen active">
   <div class="brand">
     <div class="brand-eyebrow">Trắc Nghiệm PTIT</div>
-    <h1>Tư Tưởng<br><em>Hồ Chí Minh</em></h1>
-    <div class="brand-sub">Ngân hàng câu hỏi · Năm 2024 <span class="brand-count">427 CÂU</span></div>
+    <h1 id="subject-title">Tư Tưởng<br><em>Hồ Chí Minh</em></h1>
+    <div class="brand-sub">Ngân hàng câu hỏi <span class="brand-count" id="subject-count">427 CÂU</span></div>
   </div>
 
   <div class="card">
+    <div class="section-label">Môn học</div>
+    <div class="subject-tabs">
+      <button class="subject-tab active" data-subject="tthcm">Tư tưởng Hồ Chí Minh</button>
+      <button class="subject-tab" data-subject="lsd">Lịch sử Đảng · 241 câu</button>
+      <button class="subject-tab" data-subject="lsd700">Lịch sử Đảng · 700 câu</button>
+      <button class="subject-tab" data-subject="onthiptit">Lịch sử Đảng · Onthiptit</button>
+    </div>
+    <div class="subject-note" id="subject-note"></div>
+
     <div class="section-label">Chế độ</div>
     <div class="mode-tabs" style="margin-bottom:20px">
       <button class="mode-tab active" data-mode="seq">📋 Theo thứ tự</button>
@@ -30,7 +39,7 @@
       <button class="count-btn active" data-count="25">25</button>
       <button class="count-btn" data-count="50">50</button>
       <button class="count-btn" data-count="100">100</button>
-      <button class="count-btn" data-count="421">Tất cả</button>
+      <button class="count-btn" data-count="all">Tất cả</button>
     </div>
 
     <div class="range-row" id="range-row">
@@ -88,6 +97,15 @@
   </div>
 
   <div class="options" id="options"></div>
+  <div class="fill-controls" id="fill-controls" hidden>
+    <button class="reveal-btn" id="btn-reveal">Hiện đáp án</button>
+    <div class="fill-answer" id="fill-answer" hidden></div>
+    <div class="fill-grade" id="fill-grade" hidden>
+      <button class="grade-btn grade-ok" id="btn-remembered">Đã nhớ</button>
+      <button class="grade-btn grade-bad" id="btn-forgot">Chưa nhớ</button>
+    </div>
+  </div>
+  <div class="q-explanation" id="q-explanation" hidden></div>
 
   <button class="next-btn" id="btn-next">Câu tiếp theo →</button>
 </div>
@@ -156,6 +174,9 @@
 </footer>
 
 <script src="questions.js"></script>
+<script src="lsd_questions.js"></script>
+<script src="lsd_700_questions.js"></script>
+<script src="onthiptit_questions.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

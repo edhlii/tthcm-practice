@@ -43,6 +43,7 @@
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{
   background:var(--bg);color:var(--text);
@@ -78,6 +79,11 @@ body{
 }
 .card{width:100%;max-width:560px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px 32px}
 .section-label{font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--gold);opacity:.75;margin-bottom:12px}
+.subject-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:20px}
+.subject-tab{padding:12px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text-muted);font:500 12px 'Be Vietnam Pro',sans-serif;cursor:pointer}
+.subject-tab.active{background:var(--gold-glow);border-color:var(--gold);color:var(--gold);font-weight:600}
+.subject-note{font-size:12px;line-height:1.5;color:var(--text-muted);margin:-8px 0 20px}
+.subject-note:empty{display:none}
 
 /* mode segmented control */
 .mode-tabs{display:flex;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:4px;gap:4px}
@@ -203,6 +209,18 @@ body{
 .q-text{font-size:16px;line-height:1.7;color:var(--text)}
 
 .options{display:flex;flex-direction:column;gap:9px;margin-bottom:14px}
+.fill-controls{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.reveal-btn,.grade-btn{padding:14px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--surface);color:var(--gold);font:600 14px 'Be Vietnam Pro',sans-serif;cursor:pointer}
+.reveal-btn:hover,.grade-btn:hover{background:var(--gold-glow)}
+.fill-answer{padding:18px;background:var(--correct-bg);border:1px solid var(--correct-border);border-radius:var(--radius);color:var(--correct);font-size:16px;font-weight:600;line-height:1.5}
+.fill-grade{display:flex;gap:9px}
+.grade-btn{flex:1}
+.grade-ok{color:var(--correct);border-color:var(--correct-border)}
+.grade-bad{color:var(--wrong);border-color:var(--wrong-border)}
+.q-explanation,.rev-explanation{padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface2);color:var(--text-muted);font-size:13px;line-height:1.6}
+.q-explanation{margin-bottom:14px}
+.rev-explanation{margin-top:12px}
+.rev-explanation strong{color:var(--gold)}
 .opt-btn{
   display:flex;align-items:center;gap:14px;padding:13px 16px;
   background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
@@ -330,6 +348,7 @@ body{
 
 @media(max-width:500px){
   .card{padding:22px 20px}
+  .subject-tabs{grid-template-columns:1fr}
   .q-card{padding:20px}
   .opt-btn{padding:12px 14px}
   .sum-toprow{flex-direction:column}

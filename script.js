@@ -1,5 +1,6 @@
 // ── State ──
 let batchSize = 25, rangeIdx = 0, shuffleQ = false, shuffleA = false, randomMode = false;
+let activeQuestions = QUESTIONS;
 let quizQs = [], cur = 0, answered = false, okCount = 0, badCount = 0;
 let history = [];
 
@@ -16,14 +17,14 @@ function shuffle(a) {
 }
 
 function getRanges(bs) {
-  if (bs >= QUESTIONS.length) return [{
-    start: 0, end: QUESTIONS.length,
-    label: `Tất cả — Câu 1 → ${QUESTIONS[QUESTIONS.length - 1].num} (${QUESTIONS.length} câu)`
+  if (bs >= activeQuestions.length) return [{
+    start: 0, end: activeQuestions.length,
+    label: `Tất cả — Câu 1 → ${activeQuestions[activeQuestions.length - 1].num} (${activeQuestions.length} câu)`
   }];
   const r = [];
-  for (let i = 0; i < QUESTIONS.length; i += bs) {
-    const end = Math.min(i + bs, QUESTIONS.length);
-    r.push({ start: i, end, label: `Câu ${QUESTIONS[i].num} → ${QUESTIONS[end - 1].num}  (${end - i} câu)` });
+  for (let i = 0; i < activeQuestions.length; i += bs) {
+    const end = Math.min(i + bs, activeQuestions.length);
+    r.push({ start: i, end, label: `Câu ${activeQuestions[i].num} → ${activeQuestions[end - 1].num}  (${end - i} câu)` });
   }
   return r;
 }
@@ -37,7 +38,7 @@ function showScreen(id) {
 
 // ── Home: batch + range ──
 function updateRangeVisibility() {
-  $('range-row').style.display = (randomMode || batchSize >= QUESTIONS.length) ? 'none' : 'block';
+  $('range-row').style.display = (randomMode || batchSize >= activeQuestions.length) ? 'none' : 'block';
 }
 
 function buildRanges() {
@@ -48,6 +49,32 @@ function buildRanges() {
   updateRangeVisibility();
 }
 buildRanges();
+
+document.querySelectorAll('.subject-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.subject-tab').forEach(t => t.classList.toggle('active', t === tab));
+    const subjects = {
+      tthcm: { questions: QUESTIONS, title: 'Tư Tưởng<br><em>Hồ Chí Minh</em>', note: '' },
+      lsd: { questions: LSD_QUESTIONS, title: 'Lịch Sử<br><em>Đảng</em>', note: 'Bộ 241 câu từ tài liệu Word; câu điền từ được ôn bằng cách tự đánh giá.' },
+      lsd700: { questions: LSD_700_QUESTIONS, title: 'Lịch Sử<br><em>Đảng</em>', note: 'Bộ 700 câu trắc nghiệm; 30 câu có giải thích chi tiết từ tài liệu nguồn.' },
+      onthiptit: { questions: ONTHIPTIT_QUESTIONS, title: 'Lịch Sử<br><em>Đảng</em>', note: 'Bộ Onthiptit gồm 190 câu theo 4 phần; 184 câu có giải thích.' }
+    };
+    const subject = subjects[tab.dataset.subject];
+    activeQuestions = subject.questions;
+    $('subject-title').innerHTML = subject.title;
+    $('subject-count').textContent = `${activeQuestions.length} CÂU`;
+    $('subject-note').textContent = subject.note;
+    document.querySelectorAll('.count-btn').forEach(btn => {
+      btn.hidden = btn.dataset.count !== 'all' && Number(btn.dataset.count) > activeQuestions.length;
+    });
+    if (document.querySelector('.count-btn.active').hidden) {
+      document.querySelectorAll('.count-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelector('.count-btn[data-count="25"]').classList.add('active');
+      batchSize = 25;
+    }
+    buildRanges();
+  });
+});
 
 document.querySelectorAll('.mode-tab').forEach(tab => {
   tab.addEventListener('click', () => {
@@ -72,7 +99,7 @@ document.querySelectorAll('.count-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    batchSize = parseInt(btn.dataset.count);
+    batchSize = btn.dataset.count === 'all' ? Infinity : Number(btn.dataset.count);
     if (randomMode) {
       updateRangeVisibility();
     } else {
@@ -89,19 +116,21 @@ $('shuf-a').addEventListener('change', e => { shuffleA = e.target.checked; });
 function startQuiz() {
   let batch;
   if (randomMode) {
-    batch = shuffle(QUESTIONS).slice(0, batchSize);
+    batch = shuffle(activeQuestions).slice(0, batchSize);
   } else {
     rangeIdx = parseInt($('range-sel').value || 0);
     const ranges = getRanges(batchSize);
     const range = ranges[Math.min(rangeIdx, ranges.length - 1)];
-    batch = QUESTIONS.slice(range.start, range.end);
+    batch = activeQuestions.slice(range.start, range.end);
     if (shuffleQ) batch = shuffle(batch);
   }
 
   quizQs = batch.map(q => {
-    let opts = [{ key: 'a', text: q.a }, { key: 'b', text: q.b }, { key: 'c', text: q.c }, { key: 'd', text: q.d }];
+    let opts = q.options
+      ? Object.entries(q.options).map(([key, text]) => ({ key, text }))
+      : q.answerText ? [] : [{ key: 'a', text: q.a }, { key: 'b', text: q.b }, { key: 'c', text: q.c }, { key: 'd', text: q.d }];
     if (shuffleA) opts = shuffle(opts);
-    return { num: q.num, question: q.q, opts, ans: q.ans };
+    return { num: q.num, question: q.q, opts, ans: q.ans, answerText: q.answerText, explanation: q.explanation };
   });
 
   cur = 0; okCount = 0; badCount = 0; answered = false; history = [];
@@ -126,6 +155,13 @@ function renderQ() {
   $('sc-bad').textContent = badCount;
   $('pbar').style.width = ((pos - 1) / total * 100) + '%';
   $('q-text').textContent = q.question;
+  $('q-explanation').hidden = true;
+  $('q-explanation').textContent = '';
+  $('fill-controls').hidden = !q.answerText;
+  $('fill-answer').hidden = true;
+  $('fill-grade').hidden = true;
+  $('btn-reveal').hidden = false;
+  if (q.answerText) $('fill-answer').textContent = q.answerText;
 
   const posLabels = ['A', 'B', 'C', 'D'];
   const container = $('options');
@@ -135,7 +171,13 @@ function renderQ() {
     btn.className = 'opt-btn';
     btn.dataset.key = opt.key;
     btn.style.animationDelay = (i * 0.06) + 's';
-    btn.innerHTML = `<span class="opt-key">${posLabels[i]}</span><span class="opt-text">${opt.text}</span>`;
+    const key = document.createElement('span');
+    key.className = 'opt-key';
+    key.textContent = posLabels[i];
+    const text = document.createElement('span');
+    text.className = 'opt-text';
+    text.textContent = opt.text;
+    btn.append(key, text);
     btn.addEventListener('click', () => answer(opt.key, q));
     container.appendChild(btn);
   });
@@ -144,6 +186,30 @@ function renderQ() {
   $('btn-next').textContent = 'Câu tiếp theo →';
   answered = false;
 }
+
+$('btn-reveal').addEventListener('click', () => {
+  $('btn-reveal').hidden = true;
+  $('fill-answer').hidden = false;
+  $('fill-grade').hidden = false;
+});
+
+function gradeFill(isOk) {
+  if (answered) return;
+  answered = true;
+  const q = quizQs[cur];
+  if (isOk) okCount++; else badCount++;
+  $('sc-ok').textContent = okCount;
+  $('sc-bad').textContent = badCount;
+  history.push({ num: q.num, question: q.question,
+    selectedText: isOk ? 'Đã nhớ' : 'Chưa nhớ', correctText: q.answerText,
+    isOk, isFill: true });
+  $('fill-grade').hidden = true;
+  $('btn-next').classList.add('show');
+  if (cur === quizQs.length - 1) $('btn-next').textContent = 'Xem kết quả →';
+}
+
+$('btn-remembered').addEventListener('click', () => gradeFill(true));
+$('btn-forgot').addEventListener('click', () => gradeFill(false));
 
 // ── Answer ──
 function answer(selected, q) {
@@ -165,8 +231,14 @@ function answer(selected, q) {
     selectedText: selectedOpt ? selectedOpt.text : '',
     correctKey: q.ans,
     correctText: correctOpt ? correctOpt.text : '',
-    isOk
+    isOk,
+    explanation: q.explanation
   });
+
+  if (q.explanation) {
+    $('q-explanation').textContent = q.explanation;
+    $('q-explanation').hidden = false;
+  }
 
   $('options').querySelectorAll('.opt-btn').forEach(btn => {
     btn.disabled = true;
@@ -228,7 +300,7 @@ function buildReviewList(filter) {
         <span class="rev-icon">${item.isOk ? '✓' : '✗'}</span>
       </div>`;
 
-    if (!item.isOk) {
+    if (!item.isOk || item.isFill) {
       answersHtml += `
       <div class="rev-ans-row row-ok">
         <span class="rev-text">${escHtml(item.correctText)}</span>
@@ -242,7 +314,8 @@ function buildReviewList(filter) {
         <span class="rev-status ${item.isOk ? 'sok' : 'sbad'}">${item.isOk ? '✓ Đúng' : '✗ Sai'}</span>
       </div>
       <div class="rev-q">${escHtml(item.question)}</div>
-      <div class="rev-answers">${answersHtml}</div>`;
+      <div class="rev-answers">${answersHtml}</div>
+      ${item.explanation ? `<div class="rev-explanation"><strong>Giải thích:</strong> ${escHtml(item.explanation)}</div>` : ''}`;
 
     container.appendChild(div);
   });
